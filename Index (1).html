@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>Crypto Bot • Couleurs Vert/Up Rouge/Down • Alerte unique</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f4f6fa; padding: 20px 12px 32px; }
+        .card { max-width: 750px; margin: 0 auto; background: #ffffff; border-radius: 2rem; box-shadow: 0 12px 28px rgba(0,0,0,0.08); padding: 1.4rem 1.2rem 1.8rem; }
+        h1 { font-size: 1.6rem; font-weight: 700; background: linear-gradient(135deg, #f7931a, #3b82f6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .sub { color: #3c4b6e; border-left: 4px solid #f7931a; padding-left: 12px; margin: 8px 0 16px; font-size: 0.75rem; }
+        .config-section { background: #f9fafc; border-radius: 1.5rem; padding: 1rem; margin-bottom: 1.2rem; border: 1px solid #e2edf2; }
+        .input-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+        .input-group label { font-weight: 700; font-size: 0.7rem; color: #1e293b; text-transform: uppercase; }
+        input { background: white; border: 1px solid #cddfe7; padding: 10px 14px; border-radius: 1.2rem; font-size: 0.85rem; }
+        .button-group { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+        button { background: #eef2ff; border: none; padding: 8px 16px; border-radius: 2rem; font-weight: 600; cursor: pointer; font-size: 0.8rem; }
+        button.primary { background: linear-gradient(100deg, #f7931a, #f97316); color: white; }
+        button.danger { background: #ef4444; color: white; }
+        .status-badge { display: flex; align-items: center; gap: 12px; background: #f8fafc; padding: 10px 14px; border-radius: 2rem; border: 1px solid #e2edf2; margin-bottom: 16px; }
+        .led { width: 14px; height: 14px; border-radius: 50%; background: #10b981; box-shadow: 0 0 6px #2ecc71; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+        .threshold-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+        .threshold-item { flex: 1; min-width: 80px; }
+        .threshold-item input { width: 100%; text-align: center; padding: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { padding: 10px 6px; border-bottom: 1px solid #e9eef3; font-size: 0.85rem; text-align: left; }
+        th { background: #f1f5f9; font-size: 0.7rem; }
+        .coin-badge { background: #f1f5f9; border-radius: 30px; padding: 4px 10px; font-size: 0.7rem; font-weight: 700; display: inline-block; }
+        .count-up { color: #10b981; font-weight: 700; }
+        .count-down { color: #ef4444; font-weight: 700; }
+        .count-neutral { color: #6b7280; font-weight: 500; }
+        .alert-history { background: #fefdf8; border-radius: 1.2rem; padding: 0.8rem; margin-top: 1.2rem; border: 1px solid #ffe6c7; max-height: 200px; overflow-y: auto; }
+        .alert-item { font-size: 0.7rem; padding: 5px 0; border-bottom: 1px solid #ffe0b5; color: #2d3a5e; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .footer { font-size: 0.6rem; text-align: center; margin-top: 1rem; color: #6c7a91; }
+        .green-badge { background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; display: inline-block; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>📡 Crypto Candle Bot</h1>
+    <div class="sub">BTC · ETH · SOL · XRP — 🟢 Vert = HAUSSE 🔴 Rouge = BAISSE</div>
+    
+    <div class="config-section">
+        <div class="input-group">
+            <label>🤖 Token Telegram</label>
+            <input type="text" id="botToken" placeholder="Token" value="8634196770:AAEDH_ngAUNYURpm6PhJ8Vn49Ad3F5LSIwU">
+        </div>
+        <div class="input-group">
+            <label>📢 Chat ID Telegram</label>
+            <input type="text" id="chatId" placeholder="Chat ID" value="922340383">
+        </div>
+        <div class="button-group">
+            <button id="testBtn">🔔 Tester alerte</button>
+            <button id="saveBtn" class="primary">💾 Sauvegarder</button>
+        </div>
+    </div>
+    
+    <div class="status-badge">
+        <span class="led"></span>
+        <span style="font-weight:500;">🟢 Surveillance active</span>
+        <button id="stopBtn" class="danger">⏸️ Arrêter</button>
+    </div>
+    
+    <div class="config-section">
+        <div class="threshold-row">
+            <div class="threshold-item"><label>📈 1min seuil</label><input type="number" id="thr1m" value="7" min="2" max="20"></div>
+            <div class="threshold-item"><label>📈 5min seuil</label><input type="number" id="thr5m" value="8" min="2" max="20"></div>
+            <div class="threshold-item"><label>📈 15min seuil</label><input type="number" id="thr15m" value="7" min="2" max="20"></div>
+        </div>
+        <div class="green-badge" style="margin-top: 8px;">✅ Nombre en VERT si hausse, ROUGE si baisse — Alerte unique à vie</div>
+    </div>
+    
+    <div style="background:#fbfdfe; border-radius: 1.2rem; padding: 6px 4px 10px;">
+        <div class="flex-between">
+            <span style="font-weight:600;">📊 Séquences actuelles</span>
+            <span id="updateTime" style="font-size:0.7rem;">--:--:--</span>
+        </div>
+        <div style="overflow-x: auto;">
+            <table id="countersTable">
+                <thead><tr><th>Crypto</th><th>1min 🔥</th><th>5min 🔥</th><th>15min 🔥</th><th>Sens</th></tr></thead>
+                <tbody id="tableBody"><tr><td colspan="5">Chargement...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="alert-history">
+        <div class="flex-between"><span>📜 Historique / Alertes Telegram</span><button id="clearHistoryBtn" style="background:none; font-size:11px;">Effacer historique affichage</button></div>
+        <div id="historyLogs"><div class="alert-item">🚀 Démarrage automatique...</div></div>
+    </div>
+    <div class="footer">⚠️ Les alertes sont mémorisées DÉFINITIVEMENT. Vert = hausse 🟢 | Rouge = baisse 🔴</div>
+</div>
+
+<script>
+    // ==================== CONFIGURATION ====================
+    let config = {
+        botToken: "8634196770:AAEDH_ngAUNYURpm6PhJ8Vn49Ad3F5LSIwU",
+        chatId: "922340383",
+        thresholds: { "1m": 7, "5m": 8, "15m": 7 }
+    };
+    
+    const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT'];
+    const TIMEFRAMES = ['1m', '5m', '15m'];
+    
+    let marketState = {};
+    let monitorActive = false;
+    let refreshInterval = null;
+    let alertHistory = [];
+    let sentAlerts = new Set();
+    
+    // Charger les alertes déjà envoyées
+    function loadSentAlerts() {
+        const stored = localStorage.getItem('crypto_bot_sent_alerts');
+        if (stored) {
+            try {
+                const arr = JSON.parse(stored);
+                sentAlerts = new Set(arr);
+            } catch(e) {}
+        }
+    }
+    
+    function saveSentAlert(alertKey) {
+        sentAlerts.add(alertKey);
+        localStorage.setItem('crypto_bot_sent_alerts', JSON.stringify([...sentAlerts]));
+    }
+    
+    // DOM
+    const botTokenInput = document.getElementById('botToken');
+    const chatIdInput = document.getElementById('chatId');
+    const thr1m = document.getElementById('thr1m');
+    const thr5m = document.getElementById('thr5m');
+    const thr15m = document.getElementById('thr15m');
+    const stopBtn = document.getElementById('stopBtn');
+    const tableBody = document.getElementById('tableBody');
+    const updateTimeSpan = document.getElementById('updateTime');
+    const historyDiv = document.getElementById('historyLogs');
+    const testBtn = document.getElementById('testBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    
+    function loadStoredConfig() {
+        const storedToken = localStorage.getItem('tgBotToken');
+        const storedChat = localStorage.getItem('tgChatId');
+        const stored1m = localStorage.getItem('thr_1m');
+        const stored5m = localStorage.getItem('thr_5m');
+        const stored15m = localStorage.getItem('thr_15m');
+        if (storedToken) config.botToken = storedToken;
+        if (storedChat) config.chatId = storedChat;
+        if (stored1m) config.thresholds['1m'] = parseInt(stored1m);
+        if (stored5m) config.thresholds['5m'] = parseInt(stored5m);
+        if (stored15m) config.thresholds['15m'] = parseInt(stored15m);
+        botTokenInput.value = config.botToken;
+        chatIdInput.value = config.chatId;
+        thr1m.value = config.thresholds['1m'];
+        thr5m.value = config.thresholds['5m'];
+        thr15m.value = config.thresholds['15m'];
+    }
+    
+    function saveConfig() {
+        config.botToken = botTokenInput.value.trim();
+        config.chatId = chatIdInput.value.trim();
+        config.thresholds['1m'] = parseInt(thr1m.value) || 7;
+        config.thresholds['5m'] = parseInt(thr5m.value) || 8;
+        config.thresholds['15m'] = parseInt(thr15m.value) || 7;
+        localStorage.setItem('tgBotToken', config.botToken);
+        localStorage.setItem('tgChatId', config.chatId);
+        localStorage.setItem('thr_1m', config.thresholds['1m']);
+        localStorage.setItem('thr_5m', config.thresholds['5m']);
+        localStorage.setItem('thr_15m', config.thresholds['15m']);
+        addHistoryMessage("✅ Configuration sauvegardée", "info");
+    }
+    
+    async function sendTelegramMessage(message) {
+        if (!config.botToken || !config.chatId) return false;
+        try {
+            const response = await fetch(`https://api.telegram.org/bot${config.botToken}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: config.chatId, text: message, parse_mode: 'HTML' })
+            });
+            const data = await response.json();
+            if (data.ok) {
+                addHistoryMessage(`📨 Alerte envoyée: ${message.substring(0, 55)}...`, "sent");
+                return true;
+            } else {
+                addHistoryMessage(`❌ Erreur: ${data.description}`, "error");
+                return false;
+            }
+        } catch(e) {
+            addHistoryMessage(`❌ Erreur réseau`, "error");
+            return false;
+        }
+    }
+    
+    function addHistoryMessage(text, type) {
+        const time = new Date().toLocaleTimeString();
+        alertHistory.unshift(`[${time}] ${text}`);
+        if (alertHistory.length > 40) alertHistory.pop();
+        if (alertHistory.length === 0) historyDiv.innerHTML = '<div class="alert-item">Aucune alerte</div>';
+        else historyDiv.innerHTML = alertHistory.map(msg => `<div class="alert-item">${escapeHtml(msg)}</div>`).join('');
+    }
+    
+    function escapeHtml(str) { return str.replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'); }
+    
+    async function fetchKlines(symbol, interval, limit = 30) {
+        const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        if (!data || !data.length) return [];
+        return data.map(k => ({ open: parseFloat(k[1]), close: parseFloat(k[4]) }));
+    }
+    
+    // Met à jour le compteur avec gestion des couleurs
+    function updateCounter(symbol, timeframe, isBullish) {
+        if (!monitorActive) return;
+        if (!marketState[symbol]) marketState[symbol] = {};
+        if (!marketState[symbol][timeframe]) {
+            marketState[symbol][timeframe] = { count: 0, direction: null };
+        }
+        const state = marketState[symbol][timeframe];
+        const currentDir = isBullish ? 'up' : 'down';
+        const threshold = config.thresholds[timeframe];
+        
+        if (state.direction === null) {
+            state.direction = currentDir;
+            state.count = 1;
+        } else if (state.direction === currentDir) {
+            state.count += 1;
+        } else {
+            state.direction = currentDir;
+            state.count = 1;
+            addHistoryMessage(`🔄 ${symbol.replace('USDT','')} ${timeframe} → ${currentDir === 'up' ? 'HAUSSE 🟢' : 'BAISSE 🔴'}`, "info");
+        }
+        
+        // Alerte unique à vie
+        if (state.count >= threshold) {
+            const alertKey = `${symbol}_${timeframe}_${state.direction}`;
+            if (!sentAlerts.has(alertKey)) {
+                saveSentAlert(alertKey);
+                const coin = symbol.replace('USDT', '');
+                const dirText = state.direction === 'up' ? 'HAUSSIÈRE 📈🟢' : 'BAISSIÈRE 📉🔴';
+                const msg = `🚨 ALERTE ${coin} 🚨\n📊 ${state.count} bougies ${timeframe} consécutives ${dirText}\n🎯 Seuil: ${threshold}\n🕒 ${new Date().toLocaleString()}\n\n⚠️ Cette alerte ne sera envoyée qu'UNE SEULE FOIS.`;
+                sendTelegramMessage(msg);
+                addHistoryMessage(`🔔 ALERTE! ${coin} ${timeframe} → ${state.count} d'affilée ${state.direction === 'up' ? 'UP 🟢' : 'DOWN 🔴'}`, "alert");
+            }
+        }
+        
+        renderTable();
+    }
+    
+    async function analyzeTimeframe(symbol, timeframe) {
+        const klines = await fetchKlines(symbol, timeframe, 30);
+        if (!klines.length) return;
+        
+        if (!marketState[symbol]) marketState[symbol] = {};
+        marketState[symbol][timeframe] = { count: 0, direction: null };
+        
+        for (let i = 0; i < klines.length; i++) {
+            const candle = klines[i];
+            if (candle.close === candle.open) continue;
+            const isBullish = candle.close > candle.open;
+            updateCounter(symbol, timeframe, isBullish);
+        }
+    }
+    
+    async function refreshAllData() {
+        if (!monitorActive) return;
+        for (let sym of SYMBOLS) {
+            for (let tf of TIMEFRAMES) {
+                await analyzeTimeframe(sym, tf);
+            }
+        }
+        updateTimeSpan.innerText = new Date().toLocaleTimeString();
+    }
+    
+    async function startMonitoring() {
+        if (monitorActive) return;
+        
+        marketState = {};
+        for (let sym of SYMBOLS) {
+            marketState[sym] = {};
+            for (let tf of TIMEFRAMES) {
+                marketState[sym][tf] = { count: 0, direction: null };
+            }
+        }
+        
+        monitorActive = true;
+        stopBtn.textContent = '⏸️ Arrêter';
+        addHistoryMessage("🔄 Chargement des données Binance...", "info");
+        
+        await refreshAllData();
+        addHistoryMessage(`✅ Surveillance active — ${sentAlerts.size} alertes déjà envoyées (jamais répétées)`, "info");
+        
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshInterval = setInterval(() => {
+            if (monitorActive) refreshAllData();
+        }, 60000);
+    }
+    
+    function stopMonitoring() {
+        monitorActive = false;
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshInterval = null;
+        stopBtn.textContent = '▶️ Démarrer';
+        addHistoryMessage("⏸️ Surveillance arrêtée", "info");
+        renderTable();
+    }
+    
+    function toggleMonitor() {
+        if (monitorActive) stopMonitoring();
+        else startMonitoring();
+    }
+    
+    // Rendu du tableau avec couleurs : VERT pour up, ROUGE pour down
+    function renderTable() {
+        if (!monitorActive) {
+            tableBody.innerHTML = '<tr><td colspan="5">⏸️ Arrêté</td></tr>';
+            return;
+        }
+        let html = '';
+        for (let symbol of SYMBOLS) {
+            const symState = marketState[symbol] || {};
+            const tf1 = symState['1m'] || { count: 0, direction: null };
+            const tf5 = symState['5m'] || { count: 0, direction: null };
+            const tf15 = symState['15m'] || { count: 0, direction: null };
+            
+            // Classe CSS pour la couleur du nombre
+            const getCountClass = (dir) => {
+                if (dir === 'up') return 'count-up';
+                if (dir === 'down') return 'count-down';
+                return 'count-neutral';
+            };
+            
+            const getDirSymbol = (dir) => {
+                if (dir === 'up') return '🟢 HAUSSE';
+                if (dir === 'down') return '🔴 BAISSE';
+                return '⚪ NEUTRE';
+            };
+            
+            html += `<tr>
+                        <td><span class="coin-badge">${symbol.replace('USDT','')}</span></td>
+                        <td class="${getCountClass(tf1.direction)}">${tf1.count}</td>
+                        <td class="${getCountClass(tf5.direction)}">${tf5.count}</td>
+                        <td class="${getCountClass(tf15.direction)}">${tf15.count}</td>
+                        <td class="${getCountClass(tf1.direction)}" style="font-size:0.75rem;">${getDirSymbol(tf1.direction)}</td>
+                     </tr>`;
+        }
+        tableBody.innerHTML = html;
+    }
+    
+    async function testAlert() {
+        if (!config.botToken || !config.chatId) {
+            addHistoryMessage("❌ Configurez token et chat ID", "error");
+            return;
+        }
+        await sendTelegramMessage("🧪 TEST — Crypto Bot OK ✅\n🟢 Vert = HAUSSE | 🔴 Rouge = BAISSE\nChaque alerte ne sera envoyée qu'UNE SEULE FOIS.");
+    }
+    
+    // Réinitialiser les alertes stockées
+    function resetAllStoredAlerts() {
+        if (confirm("⚠️ Réinitialiser la mémoire des alertes ? Les mêmes séquences pourront renvoyer une alerte.")) {
+            sentAlerts.clear();
+            localStorage.removeItem('crypto_bot_sent_alerts');
+            addHistoryMessage("🗑️ Mémoire des alertes réinitialisée", "info");
+        }
+    }
+    
+    // Event listeners
+    saveBtn.addEventListener('click', saveConfig);
+    testBtn.addEventListener('click', testAlert);
+    stopBtn.addEventListener('click', toggleMonitor);
+    clearHistoryBtn.addEventListener('click', () => { alertHistory = []; addHistoryMessage("🧹 Historique affiché effacé", "info"); });
+    
+    window.resetAllAlerts = resetAllStoredAlerts;
+    
+    // Initialisation
+    loadSentAlerts();
+    loadStoredConfig();
+    renderTable();
+    setTimeout(() => startMonitoring(), 500);
+    
+    setInterval(() => { if(monitorActive) renderTable(); }, 1000);
+    addHistoryMessage("🚀 BOT PRÊT — Nombres 🟢 VERTS pour HAUSSE | 🔴 ROUGES pour BAISSE", "info");
+</script>
+</body>
+</html>
